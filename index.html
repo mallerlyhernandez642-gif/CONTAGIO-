@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Contagio y Vacunación</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 1000px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #6B73FF 0%, #000DFF 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            background: rgba(255,255,255,0.2);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .controls-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .button.danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .button.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .button.warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .simulation-area {
+            padding: 20px;
+            min-height: 500px;
+            background: #fff;
+        }
+
+        .population-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 15px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .animal {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            border: 3px solid transparent;
+        }
+
+        .animal:hover {
+            transform: scale(1.15);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .animal.healthy {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            border-color: #28a745;
+        }
+
+        .animal.infected {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            border-color: #dc3545;
+            animation: pulse 1s infinite;
+        }
+
+        .animal.vaccinated {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-color: #007bff;
+        }
+
+        .animal.quarantine {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-color: #6f42c1;
+            opacity: 0.7;
+        }
+
+        .animal.dead {
+            background: #6c757d;
+            border-color: #343a40;
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .status-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            border: 2px solid #fff;
+        }
+
+        .info-panel {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px;
+            border-left: 4px solid #007bff;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid #333;
+        }
+
+        .time-display {
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            margin: 15px 0;
+        }
+
+        .settings-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .setting-item {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .setting-item label {
+            display: block;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .setting-item input, .setting-item select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .message-box {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            max-width: 300px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 1000;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .message-box.success { border-left: 4px solid #28a745; }
+        .message-box.warning { border-left: 4px solid #ffc107; }
+        .message-box.danger { border-left: 4px solid #dc3545; }
+        .message-box.info { border-left: 4px solid #17a2b8; }
+
+        .chart-container {
+            margin: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .chart-bars {
+            display: flex;
+            align-items: flex-end;
+            height: 150px;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .chart-bar {
+            flex: 1;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            border-radius: 5px 5px 0 0;
+            position: relative;
+            min-height: 5px;
+            transition: height 0.3s;
+        }
+
+        .chart-label {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🦠 Simulador de Contagio y Vacunación</h1>
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-value" id="healthyCount">0</div>
+                    <div class="stat-label">Sanos</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="infectedCount">0</div>
+                    <div class="stat-label">Infectados</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="vaccinatedCount">0</div>
+                    <div class="stat-label">Vacunados</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="quarantineCount">0</div>
+                    <div class="stat-label">Cuarentena</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="deadCount">0</div>
+                    <div class="stat-label">Muertos</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-panel">
+            <div class="settings-panel">
+                <div class="setting-item">
+                    <label>Población inicial:</label>
+                    <input type="number" id="populationSize" value="50" min="10" max="100">
+                </div>
+                <div class="setting-item">
+                    <label>Infectados iniciales:</label>
+                    <input type="number" id="initialInfected" value="3" min="1" max="10">
+                </div>
+                <div class="setting-item">
+                    <label>Tasa de contagio (%):</label>
+                    <input type="number" id="contagionRate" value="30" min="0" max="100">
+                </div>
+                <div class="setting-item">
+                    <label>Velocidad simulación:</label>
+                    <select id="simulationSpeed">
+                        <option value="2000">Lenta</option>
+                        <option value="1000" selected>Normal</option>
+                        <option value="500">Rápida</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="control-buttons">
+                <button class="button success" onclick="startSimulation()">▶️ Iniciar Simulación</button>
+                <button class="button danger" onclick="pauseSimulation()">⏸️ Pausar</button>
+                <button class="button" onclick="resetSimulation()">🔄 Reiniciar</button>
+            </div>
+
+            <div class="time-display">
+                Día: <span id="dayCounter">0</span>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <strong>📋 Instrucciones:</strong> Haz clic en un animal para aplicar una acción. Observa cómo se propaga la enfermedad y cómo las medidas de control afectan la dinámica del contagio.
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-icon" style="background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);"></div>
+                <span>🐰 Sano</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);"></div>
+                <span>🤒 Infectado</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);"></div>
+                <span>💉 Vacunado</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); opacity: 0.7;"></div>
+                <span>🏠 Cuarentena</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-icon" style="background: #6c757d; opacity: 0.5;"></div>
+                <span>💀 Muerto</span>
+            </div>
+        </div>
+
+        <div class="simulation-area">
+            <div class="control-buttons" style="margin-bottom: 15px;">
+                <button class="button success" onclick="setAction('vaccinate')">💉 Vacunar</button>
+                <button class="button warning" onclick="setAction('quarantine')">🏠 Cuarentena</button>
+                <button class="button danger" onclick="setAction('kill')">💀 Eliminar</button>
+                <button class="button" onclick="setAction('info')">ℹ️ Ver Info</button>
+            </div>
+            <div id="actionInfo" style="text-align: center; color: #667eea; font-weight: bold; margin-bottom: 10px;"></div>
+            <div class="population-grid" id="populationGrid"></div>
+        </div>
+
+        <div class="chart-container">
+            <h3 style="text-align: center; color: #333;">📊 Evolución de la población</h3>
+            <div class="chart-bars" id="chartBars"></div>
+        </div>
+    </div>
+
+    <script>
+        let animals = [];
+        let day = 0;
+        let simulationInterval = null;
+        let isRunning = false;
+        let currentAction = 'info';
+        let history = [];
+
+        const ANIMAL_EMOJIS = ['🐰', '🐹', '🐭', '🐷', '🐮', '🐱', '🐶'];
+
+        class Animal {
+            constructor(id) {
+                this.id = id;
+                this.status = 'healthy';
+                this.emoji = ANIMAL_EMOJIS[Math.floor(Math.random() * ANIMAL_EMOJIS.length)];
+                this.daysInfected = 0;
+                this.daysInQuarantine = 0;
+            }
+        }
+
+        function initializePopulation() {
+            const size = parseInt(document.getElementById('populationSize').value);
+            const infected = parseInt(document.getElementById('initialInfected').value);
+            
+            animals = [];
+            for (let i = 0; i < size; i++) {
+                animals.push(new Animal(i));
+            }
+
+            for (let i = 0; i < infected; i++) {
+                animals[i].status = 'infected';
+            }
+
+            renderPopulation();
+            updateStats();
+            recordHistory();
+        }
+
+        function renderPopulation() {
+            const grid = document.getElementById('populationGrid');
+            grid.innerHTML = '';
+
+            animals.forEach(animal => {
+                const div = document.createElement('div');
+                div.className = `animal ${animal.status}`;
+                div.innerHTML = animal.emoji;
+                
+                if (animal.status === 'infected') {
+                    const badge = document.createElement('div');
+                    badge.className = 'status-badge';
+                    badge.innerHTML = '🦠';
+                    div.appendChild(badge);
+                } else if (animal.status === 'vaccinated') {
+                    const badge = document.createElement('div');
+                    badge.className = 'status-badge';
+                    badge.innerHTML = '💉';
+                    div.appendChild(badge);
+                }
+
+                div.onclick = () => handleAnimalClick(animal);
+                grid.appendChild(div);
+            });
+        }
+
+        function setAction(action) {
+            currentAction = action;
+            const messages = {
+                vaccinate: '💉 Modo: VACUNAR - Haz clic en un animal para vacunarlo',
+                quarantine: '🏠 Modo: CUARENTENA - Haz clic en un animal para aislarlo',
+                kill: '💀 Modo: ELIMINAR - Haz clic en un animal para eliminarlo',
+                info: 'ℹ️ Modo: INFORMACIÓN - Haz clic en un animal para ver su estado'
+            };
+            document.getElementById('actionInfo').textContent = messages[action];
+        }
+
+        function handleAnimalClick(animal) {
+            if (animal.status === 'dead') {
+                showMessage('Este animal ya está muerto', 'danger');
+                return;
+            }
+
+            switch(currentAction) {
+                case 'vaccinate':
+                    if (animal.status === 'healthy') {
+                        animal.status = 'vaccinated';
+                        showMessage(`${animal.emoji} ha sido vacunado y ahora está protegido`, 'success');
+                    } else if (animal.status === 'infected') {
+                        showMessage('No se puede vacunar a un animal ya infectado', 'warning');
+                    } else if (animal.status === 'vaccinated') {
+                        showMessage('Este animal ya está vacunado', 'info');
+                    }
+                    break;
+
+                case 'quarantine':
+                    if (animal.status === 'infected') {
+                        animal.status = 'quarantine';
+                        showMessage(`${animal.emoji} ha sido puesto en cuarentena para evitar contagios`, 'success');
+                    } else if (animal.status === 'quarantine') {
+                        showMessage('Este animal ya está en cuarentena', 'info');
+                    } else {
+                        showMessage('Solo se puede poner en cuarentena a animales infectados', 'warning');
+                    }
+                    break;
+
+                case 'kill':
+                    animal.status = 'dead';
+                    showMessage(`${animal.emoji} ha sido eliminado de la población`, 'danger');
+                    break;
+
+                case 'info':
+                    const statusNames = {
+                        healthy: 'Sano',
+                        infected: 'Infectado (Día ' + animal.daysInfected + ')',
+                        vaccinated: 'Vacunado e inmune',
+                        quarantine: 'En cuarentena (Día ' + animal.daysInQuarantine + ')',
+                        dead: 'Muerto'
+                    };
+                    showMessage(`${animal.emoji} - Estado: ${statusNames[animal.status]}`, 'info');
+                    break;
+            }
+
+            renderPopulation();
+            updateStats();
+        }
+
+        function startSimulation() {
+            if (animals.length === 0) {
+                initializePopulation();
+            }
+
+            if (isRunning) return;
+
+            isRunning = true;
+            const speed = parseInt(document.getElementById('simulationSpeed').value);
+            
+            simulationInterval = setInterval(() => {
+                simulateDay();
+            }, speed);
+
+            showMessage('Simulación iniciada', 'success');
+        }
+
+        function pauseSimulation() {
+            isRunning = false;
+            clearInterval(simulationInterval);
+            showMessage('Simulación pausada', 'warning');
+        }
+
+        function resetSimulation() {
+            pauseSimulation();
+            day = 0;
+            history = [];
+            document.getElementById('dayCounter').textContent = day;
+            initializePopulation();
+            updateChart();
+            showMessage('Simulación reiniciada', 'info');
+        }
+
+        function simulateDay() {
+            day++;
+            document.getElementById('dayCounter').textContent = day;
+
+            const contagionRate = parseInt(document.getElementById('contagionRate').value) / 100;
+
+            animals.forEach(animal => {
+                if (animal.status === 'infected') {
+                    animal.daysInfected++;
+                    
+                    if (animal.daysInfected > 7) {
+                        if (Math.random() < 0.2) {
+                            animal.status = 'dead';
+                        } else {
+                            animal.status = 'healthy';
+                            animal.daysInfected = 0;
+                        }
+                    } else {
+                        spreadInfection(animal, contagionRate);
+                    }
+                }
+
+                if (animal.status === 'quarantine') {
+                    animal.daysInQuarantine++;
+                    if (animal.daysInQuarantine > 5) {
+                        animal.status = 'healthy';
+                        animal.daysInQuarantine = 0;
+                    }
+                }
+            });
+
+            renderPopulation();
+            updateStats();
+            recordHistory();
+            updateChart();
+
+            const infected = animals.filter(a => a.status === 'infected' || a.status === 'quarantine').length;
+            if (infected === 0) {
+                pauseSimulation();
+                showMessage('¡La enfermedad ha sido erradicada! 🎉', 'success');
+            }
+
+            const alive = animals.filter(a => a.status !== 'dead').length;
+            if (alive === 0) {
+                pauseSimulation();
+                showMessage('Toda la población ha muerto 😢', 'danger');
+            }
+        }
+
+        function spreadInfection(infectedAnimal, rate) {
+            animals.forEach(animal => {
+                if (animal.status === 'healthy' && Math.random() < rate) {
+                    const distance = Math.abs(animal.id - infectedAnimal.id);
+                    if (distance < 5) {
+                        animal.status = 'infected';
+                    }
+                }
+            });
+        }
+
+        function updateStats() {
+            const counts = {
+                healthy: 0,
+                infected: 0,
+                vaccinated: 0,
+                quarantine: 0,
+                dead: 0
+            };
+
+            animals.forEach(animal => {
+                counts[animal.status]++;
+            });
+
+            document.getElementById('healthyCount').textContent = counts.healthy;
+            document.getElementById('infectedCount').textContent = counts.infected;
+            document.getElementById('vaccinatedCount').textContent = counts.vaccinated;
+            document.getElementById('quarantineCount').textContent = counts.quarantine;
+            document.getElementById('deadCount').textContent = counts.dead;
+        }
+
+        function recordHistory() {
+            const counts = {
+                healthy: animals.filter(a => a.status === 'healthy').length,
+                infected: animals.filter(a => a.status === 'infected').length,
+                vaccinated: animals.filter(a => a.status === 'vaccinated').length,
+                quarantine: animals.filter(a => a.status === 'quarantine').length,
+                dead: animals.filter(a => a.status === 'dead').length
+            };
+            history.push(counts);
+            if (history.length > 20) history.shift();
+        }
+
+        function updateChart() {
+            const chartBars = document.getElementById('chartBars');
+            chartBars.innerHTML = '';
+
+            history.forEach((data, index) => {
+                const total = data.healthy + data.infected + data.vaccinated + data.quarantine + data.dead;
+                const infectedPercent = total > 0 ? (data.infected / total) * 100 : 0;
+
+                const bar = document.createElement('div');
+                bar.className = 'chart-bar';
+                bar.style.height = infectedPercent + '%';
+                
+                const label = document.createElement('div');
+                label.className = 'chart-label';
+                label.textContent = 'D' + (day - history.length + index + 1);
+                bar.appendChild(label);
+                
+                chartBars.appendChild(bar);
+            });
+        }
+
+        function showMessage(text, type = 'info') {
+            const existing = document.querySelector('.message-box');
+            if (existing) existing.remove();
+
+            const messageBox = document.createElement('div');
+            messageBox.className = `message-box ${type}`;
+            messageBox.textContent = text;
+            document.body.appendChild(messageBox);
+
+            setTimeout(() => {
+                messageBox.remove();
+            }, 3000);
+        }
+
+        setAction('info');
+        initializePopulation();
+    </script>
+</body>
+</html>
